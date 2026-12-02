@@ -1,0 +1,34 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #0f1419;
+  --bg-elevated: #171e26;
+  --bg-muted: #1e2732;
+  --fg: #e8eef4;
+  --fg-muted: #9aabbc;
+  --accent: #3d9cf0;
+  --accent-hover: #5aaff7;
+  --border: #2a3644;
+  --danger: #e06c75;
+  --ok: #6bcb8b;
+  --warn: #e0b35a;
+  --font-display: "Segoe UI", "Helvetica Neue", sans-serif;
+  --font-body: "Segoe UI", "Helvetica Neue", sans-serif;
+}
+
+body {
+  color: var(--fg);
+  background:
+    radial-gradient(1200px 600px at 10% -10%, #1a2a3d 0%, transparent 55%),
+    radial-gradient(900px 500px at 90% 0%, #152433 0%, transparent 50%),
+    var(--bg);
+  font-family: var(--font-body);
+  min-height: 100vh;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}

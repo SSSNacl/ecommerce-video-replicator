@@ -1,0 +1,279 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Button, Card, Input, Label, Notice } from "@/components/ui";
+
+type Asset = { id: string; filename: string; kind: string };
+
+export default function NewJobPage() {
+  const router = useRouter();
+  const [ready, setReady] = useState(false);
+  const [credits, setCredits] = useState(0);
+  const [reference, setReference] = useState<Asset | null>(null);
+  const [images, setImages] = useState<Asset[]>([]);
+  const [estimateCents, setEstimateCents] = useState<number | null>(null);
+  const [spendCapDollars, setSpendCapDollars] = useState("2.00");
+  const [confirmed, setConfirmed] = useState(false);
+  const [jobId, setJobId] = useState(() => crypto.randomUUID());
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/auth/me").then(async (r) => {
+      if (!r.ok) {
+        router.replace("/login");
+        return;
+      }
+      const data = await r.json();
+      setCredits(data.user.credits);
+      setReady(true);
+    });
+  }, [router]);
+
+  useEffect(() => {
+    if (!images.length) {
+      setEstimateCents(null);
+      return;
+    }
+    fetch("/api/estimate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ imageCount: images.length }),
+    })
+      .then((r) => r.json())
+      .then((data) => setEstimateCents(data.estimatedCostCents ?? null))
+      .catch(() => setEstimateCents(null));
+  }, [images.length]);
+
+  const spendCapCents = useMemo(() => {
+    const n = Number.parseFloat(spendCapDollars);
+    if (!Number.isFinite(n) || n < 0) return NaN;
+    return Math.round(n * 100);
+  }, [spendCapDollars]);
+
+  const overCap =
+    estimateCents != null &&
+    Number.isFinite(spendCapCents) &&
+    estimateCents > spendCapCents;
+
+  async function upload(kind: "reference_video" | "product_image", file: File) {
+    setBusy(`Uploading ${file.name}…`);
+    setError(null);
+    try {
+      const form = new FormData();
+      form.set("kind", kind);
+      form.set("file", file);
+      const res = await fetch("/api/uploads", { method: "POST", body: form });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Upload failed.");
+        return;
+      }
+      if (kind === "reference_video") {
+        setReference(data.asset);
+      } else {
+        setImages((prev) => [...prev, data.asset]);
+      }
+    } catch {
+      setError("Upload network error.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (!reference || !images.length) {
+      setError("Upload a reference video and at least one product image.");
+      return;
+    }
+    if (!confirmed) {
+      setError("Confirm the spend cap before submitting.");
+      return;
+    }
+    if (overCap) {
+      setError("Estimated cost exceeds your spend cap. Job will not be submitted.");
+      return;
+    }
+    if (credits < 1) {
+      setError("No credits left. Use the grant button below (dev only).");
+      return;
+    }
+
+    setBusy("Submitting job…");
+    try {
+      const res = await fetch("/api/jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jobId,
+          referenceAssetId: reference.id,
+          productAssetIds: images.map((i) => i.id),
+          spendCapCents,
+          confirmSpendCap: true,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Submit failed.");
+        return;
+      }
+      router.push(`/jobs/${data.job.id}`);
+    } catch {
+      setError("Network error.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function grantCredits() {
+    setBusy("Granting credits…");
+    try {
+      const res = await fetch("/api/dev/grant-credits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount: 2 }),
+      });
+      const data = await res.json();
+      if (res.ok) setCredits(data.user.credits);
+      else setError(data.error ?? "Grant failed.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (!ready) {
+    return <p className="text-sm text-[var(--fg-muted)]">Loading…</p>;
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold">New remake job</h1>
+        <p className="mt-1 text-sm text-[var(--fg-muted)]">
+          Automatic after cost confirmation — no director review gates.
+        </p>
+      </div>
+
+      <Notice tone="muted">
+        You have {credits} credit{credits === 1 ? "" : "s"} remaining (trial
+        wallet). Each successful generation uses 1 credit.
+      </Notice>
+
+      <form onSubmit={onSubmit} className="space-y-5">
+        <Card className="space-y-3">
+          <h2 className="font-medium">1. Reference video</h2>
+          <Input
+            type="file"
+            accept="video/*"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void upload("reference_video", f);
+            }}
+          />
+          {reference ? (
+            <p className="text-sm text-[var(--ok)]">
+              Uploaded: {reference.filename}
+            </p>
+          ) : null}
+        </Card>
+
+        <Card className="space-y-3">
+          <h2 className="font-medium">2. Product images</h2>
+          <Input
+            type="file"
+            accept="image/*"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void upload("product_image", f);
+              e.target.value = "";
+            }}
+          />
+          {images.length ? (
+            <ul className="space-y-1 text-sm text-[var(--fg-muted)]">
+              {images.map((img) => (
+                <li key={img.id}>{img.filename}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-[var(--fg-muted)]">
+              Add at least one image.
+            </p>
+          )}
+        </Card>
+
+        <Card className="space-y-3">
+          <h2 className="font-medium">3. Cost cap</h2>
+          {estimateCents != null ? (
+            <p className="text-sm">
+              Stub estimate:{" "}
+              <strong>${(estimateCents / 100).toFixed(2)}</strong>
+            </p>
+          ) : (
+            <p className="text-sm text-[var(--fg-muted)]">
+              Estimate appears after you add images.
+            </p>
+          )}
+          <div>
+            <Label htmlFor="cap">Spend cap (USD)</Label>
+            <Input
+              id="cap"
+              type="number"
+              min="0"
+              step="0.01"
+              value={spendCapDollars}
+              onChange={(e) => {
+                setSpendCapDollars(e.target.value);
+                setConfirmed(false);
+              }}
+            />
+          </div>
+          {overCap ? (
+            <Notice tone="danger">
+              Estimate exceeds this cap. Raise the cap or the job will not be
+              submitted.
+            </Notice>
+          ) : null}
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={confirmed}
+              onChange={(e) => setConfirmed(e.target.checked)}
+            />
+            <span>
+              I confirm this spend cap. Jobs over the cap must not be submitted.
+            </span>
+          </label>
+          <div>
+            <Label htmlFor="jobId">Job ID (idempotent)</Label>
+            <Input
+              id="jobId"
+              value={jobId}
+              onChange={(e) => setJobId(e.target.value)}
+            />
+            <p className="mt-1 text-xs text-[var(--fg-muted)]">
+              Re-submitting the same job ID returns the existing job.
+            </p>
+          </div>
+        </Card>
+
+        {error ? <Notice tone="danger">{error}</Notice> : null}
+        {busy ? <Notice tone="muted">{busy}</Notice> : null}
+
+        <div className="flex flex-wrap gap-3">
+          <Button type="submit" disabled={Boolean(busy) || overCap}>
+            Confirm &amp; enqueue
+          </Button>
+          {credits < 1 ? (
+            <Button type="button" variant="secondary" onClick={grantCredits}>
+              Grant 2 credits (dev)
+            </Button>
+          ) : null}
+        </div>
+      </form>
+    </div>
+  );
+}
