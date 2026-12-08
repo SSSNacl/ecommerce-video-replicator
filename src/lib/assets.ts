@@ -3,7 +3,11 @@ import path from "node:path";
 import { getDb, type AssetRow } from "./db";
 import { getStorage } from "./storage";
 
-export type AssetKind = "reference_video" | "product_image" | "output_video";
+export type AssetKind =
+  | "reference_video"
+  | "product_image"
+  | "output_video"
+  | "brand_logo";
 
 export async function saveUpload(params: {
   userId: string;

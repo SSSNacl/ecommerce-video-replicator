@@ -6,12 +6,31 @@ import { Button, Card, Input, Label, Notice } from "@/components/ui";
 
 type Asset = { id: string; filename: string; kind: string };
 
+type SpecPack = {
+  id: string;
+  label: string;
+  description: string;
+  aspectLabel: string;
+  width: number;
+  height: number;
+  maxDurationSeconds: number;
+  disclaimer: string;
+};
+
 export default function NewJobPage() {
   const router = useRouter();
   const [ready, setReady] = useState(false);
   const [credits, setCredits] = useState(0);
   const [reference, setReference] = useState<Asset | null>(null);
   const [images, setImages] = useState<Asset[]>([]);
+  const [packs, setPacks] = useState<SpecPack[]>([]);
+  const [specPackId, setSpecPackId] = useState("tiktok_reels");
+  const [logo, setLogo] = useState<Asset | null>(null);
+  const [showLogo, setShowLogo] = useState(false);
+  const [showCaption, setShowCaption] = useState(false);
+  const [showCta, setShowCta] = useState(false);
+  const [captionText, setCaptionText] = useState("");
+  const [ctaText, setCtaText] = useState("");
   const [estimateCents, setEstimateCents] = useState<number | null>(null);
   const [spendCapDollars, setSpendCapDollars] = useState("2.00");
   const [confirmed, setConfirmed] = useState(false);
@@ -29,6 +48,12 @@ export default function NewJobPage() {
       setCredits(data.user.credits);
       setReady(true);
     });
+    fetch("/api/spec-packs")
+      .then((r) => r.json())
+      .then((data) => {
+        if (Array.isArray(data.packs)) setPacks(data.packs);
+      })
+      .catch(() => undefined);
   }, [router]);
 
   useEffect(() => {
@@ -46,6 +71,11 @@ export default function NewJobPage() {
       .catch(() => setEstimateCents(null));
   }, [images.length]);
 
+  const selectedPack = useMemo(
+    () => packs.find((p) => p.id === specPackId) ?? null,
+    [packs, specPackId],
+  );
+
   const spendCapCents = useMemo(() => {
     const n = Number.parseFloat(spendCapDollars);
     if (!Number.isFinite(n) || n < 0) return NaN;
@@ -57,7 +87,10 @@ export default function NewJobPage() {
     Number.isFinite(spendCapCents) &&
     estimateCents > spendCapCents;
 
-  async function upload(kind: "reference_video" | "product_image", file: File) {
+  async function upload(
+    kind: "reference_video" | "product_image" | "brand_logo",
+    file: File,
+  ) {
     setBusy(`Uploading ${file.name}…`);
     setError(null);
     try {
@@ -72,6 +105,9 @@ export default function NewJobPage() {
       }
       if (kind === "reference_video") {
         setReference(data.asset);
+      } else if (kind === "brand_logo") {
+        setLogo(data.asset);
+        setShowLogo(true);
       } else {
         setImages((prev) => [...prev, data.asset]);
       }
@@ -101,6 +137,10 @@ export default function NewJobPage() {
       setError("No credits left. Use the grant button below (dev only).");
       return;
     }
+    if (showLogo && !logo) {
+      setError("Upload a logo image or turn off the logo overlay.");
+      return;
+    }
 
     setBusy("Submitting job…");
     try {
@@ -113,6 +153,15 @@ export default function NewJobPage() {
           productAssetIds: images.map((i) => i.id),
           spendCapCents,
           confirmSpendCap: true,
+          specPackId,
+          brandOverlays: {
+            logoAssetId: logo?.id ?? null,
+            captionText,
+            ctaText,
+            showLogo,
+            showCaption,
+            showCta,
+          },
         }),
       });
       const data = await res.json();
@@ -205,7 +254,120 @@ export default function NewJobPage() {
         </Card>
 
         <Card className="space-y-3">
-          <h2 className="font-medium">3. Cost cap</h2>
+          <h2 className="font-medium">3. Output spec pack</h2>
+          <p className="text-sm text-[var(--fg-muted)]">
+            Choose the export aspect and duration cap applied after remake.
+            Values are Remake product defaults, not live platform rule checks.
+          </p>
+          <div className="space-y-2">
+            {packs.map((pack) => (
+              <label
+                key={pack.id}
+                className={`flex cursor-pointer gap-3 rounded-md border px-3 py-3 text-sm ${
+                  specPackId === pack.id
+                    ? "border-[var(--accent)] bg-[var(--bg-muted)]"
+                    : "border-[var(--border)]"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="specPack"
+                  className="mt-1"
+                  checked={specPackId === pack.id}
+                  onChange={() => setSpecPackId(pack.id)}
+                />
+                <span>
+                  <span className="font-medium">{pack.label}</span>
+                  <span className="mt-0.5 block text-[var(--fg-muted)]">
+                    {pack.aspectLabel} · {pack.width}×{pack.height} · up to{" "}
+                    {pack.maxDurationSeconds}s
+                  </span>
+                  <span className="mt-1 block text-xs text-[var(--fg-muted)]">
+                    {pack.disclaimer}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </div>
+          {selectedPack ? (
+            <Notice tone="muted">{selectedPack.description}</Notice>
+          ) : null}
+        </Card>
+
+        <Card className="space-y-3">
+          <h2 className="font-medium">4. Brand overlays (optional)</h2>
+          <p className="text-sm text-[var(--fg-muted)]">
+            Light post-processing on the remake result — logo, selling-point or
+            price caption, and an end CTA. Not a template timeline editor.
+          </p>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={showLogo}
+              onChange={(e) => setShowLogo(e.target.checked)}
+            />
+            <span>Show logo</span>
+          </label>
+          <div>
+            <Label htmlFor="logo">Logo image</Label>
+            <Input
+              id="logo"
+              type="file"
+              accept="image/*"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void upload("brand_logo", f);
+              }}
+            />
+            {logo ? (
+              <p className="mt-1 text-sm text-[var(--ok)]">
+                Logo: {logo.filename}
+              </p>
+            ) : null}
+          </div>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={showCaption}
+              onChange={(e) => setShowCaption(e.target.checked)}
+            />
+            <span>Show selling-point / price caption</span>
+          </label>
+          <div>
+            <Label htmlFor="caption">Caption text</Label>
+            <Input
+              id="caption"
+              value={captionText}
+              maxLength={120}
+              placeholder="e.g. Free shipping · $29"
+              onChange={(e) => setCaptionText(e.target.value)}
+            />
+          </div>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={showCta}
+              onChange={(e) => setShowCta(e.target.checked)}
+            />
+            <span>Show end CTA</span>
+          </label>
+          <div>
+            <Label htmlFor="cta">CTA text</Label>
+            <Input
+              id="cta"
+              value={ctaText}
+              maxLength={80}
+              placeholder="e.g. Shop now"
+              onChange={(e) => setCtaText(e.target.value)}
+            />
+          </div>
+        </Card>
+
+        <Card className="space-y-3">
+          <h2 className="font-medium">5. Cost cap</h2>
           {estimateCents != null ? (
             <p className="text-sm">
               Stub estimate:{" "}
