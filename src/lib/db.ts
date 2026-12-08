@@ -34,7 +34,7 @@ export type SessionRow = {
 export type AssetRow = {
   id: string;
   user_id: string;
-  kind: "reference_video" | "product_image" | "output_video";
+  kind: "reference_video" | "product_image" | "output_video" | "brand_logo";
   storage_key: string;
   filename: string;
   mime_type: string;
@@ -53,6 +53,12 @@ export type JobRow = {
   reference_asset_id: string;
   product_asset_ids: string;
   output_asset_id: string | null;
+  /** Provider/raw remake before pack crop + brand overlays. */
+  provider_output_key: string | null;
+  /** Spec pack id (see src/lib/spec-packs.ts). */
+  spec_pack_id: string;
+  /** JSON BrandOverlays blob. */
+  brand_overlays_json: string;
   error_message: string | null;
   cancel_requested: number;
   created_at: string;
@@ -99,6 +105,9 @@ function migrate(database: Database.Database) {
       reference_asset_id TEXT NOT NULL,
       product_asset_ids TEXT NOT NULL,
       output_asset_id TEXT,
+      provider_output_key TEXT,
+      spec_pack_id TEXT NOT NULL DEFAULT 'tiktok_reels',
+      brand_overlays_json TEXT NOT NULL DEFAULT '{}',
       error_message TEXT,
       cancel_requested INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL,
@@ -109,6 +118,33 @@ function migrate(database: Database.Database) {
     CREATE INDEX IF NOT EXISTS idx_jobs_user ON jobs(user_id);
     CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status);
   `);
+
+  ensureColumn(database, "jobs", "provider_output_key", "TEXT");
+  ensureColumn(
+    database,
+    "jobs",
+    "spec_pack_id",
+    "TEXT NOT NULL DEFAULT 'tiktok_reels'",
+  );
+  ensureColumn(
+    database,
+    "jobs",
+    "brand_overlays_json",
+    "TEXT NOT NULL DEFAULT '{}'",
+  );
+}
+
+function ensureColumn(
+  database: Database.Database,
+  table: string,
+  column: string,
+  definition: string,
+) {
+  const cols = database.prepare(`PRAGMA table_info(${table})`).all() as {
+    name: string;
+  }[];
+  if (cols.some((c) => c.name === column)) return;
+  database.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
 }
 
 export function getDb(): Database.Database {

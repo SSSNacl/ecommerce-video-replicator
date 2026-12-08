@@ -27,8 +27,18 @@ No `.env` secrets are required for the happy path.
 1. **Sign up** with email + password (no email provider in local/dev).
 2. New accounts get **2 trial credits** (one credit per successful generation).
 3. **New job**: upload reference video + ≥1 product image.
-4. Review the **stub cost estimate**, set a **spend cap**, confirm, enqueue.
-5. Watch job status until **succeeded**, then **Download MP4**.
+4. Pick an **output spec pack** (aspect / duration cap) and optionally configure **brand overlays** (logo, caption, end CTA).
+5. Review the **stub cost estimate**, set a **spend cap**, confirm, enqueue.
+6. Watch job status until **succeeded**, then **Download MP4**. Overlays can also be toggled on the job page after success (re-export only — no provider resubmit).
+
+### First-launch packaging
+
+Two packaging layers run **after** the mock remake (ffmpeg on the local MP4):
+
+1. **Output spec packs** (`src/lib/spec-packs.ts`) — product defaults such as Amazon main (16:9 · 30s), TikTok/Reels (9:16 · 15s), and site PDP (1:1 · 20s). Stored on the job; downloadable MP4 is cropped/scaled (and trimmed to the duration cap when the source is longer). These are Remake defaults, not live platform policy checks.
+2. **Brand overlays** (`src/lib/brand-overlays.ts` + `src/lib/postprocess.ts`) — optional logo, selling-point/price caption, and end CTA burned onto the result. Light post-processing only — not a keyframe template editor.
+
+Requires `ffmpeg` / `ffprobe` on the PATH (available on most local/dev hosts).
 
 When credits hit 0, further runs are blocked. Grant more locally via the **Grant 2 credits (dev)** button on the new-job page, or:
 
@@ -92,6 +102,6 @@ npm test
 ## Out of scope (intentionally)
 
 - Real payment providers (Paddle/Stripe)
-- Multi-provider switching, Shopify, batch/CSV, brand kits, desktop app
+- Multi-provider switching, Shopify, batch/CSV, full brand kits / Clipcat-style editors, desktop app
 - Human-in-the-loop director confirmation gates
 - Real model provider clients or API keys in the repo

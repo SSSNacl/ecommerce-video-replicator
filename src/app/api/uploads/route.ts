@@ -19,9 +19,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "file is required." }, { status: 400 });
   }
 
-  if (kindRaw !== "reference_video" && kindRaw !== "product_image") {
+  if (
+    kindRaw !== "reference_video" &&
+    kindRaw !== "product_image" &&
+    kindRaw !== "brand_logo"
+  ) {
     return NextResponse.json(
-      { error: "kind must be reference_video or product_image." },
+      {
+        error:
+          "kind must be reference_video, product_image, or brand_logo.",
+      },
       { status: 400 },
     );
   }
@@ -63,13 +70,23 @@ export async function POST(request: Request) {
       mime.startsWith("image/") || /\.(png|jpe?g|webp|gif)$/i.test(lower);
     if (!looksImage) {
       return NextResponse.json(
-        { error: "Product asset must be an image." },
+        {
+          error:
+            kindRaw === "brand_logo"
+              ? "Brand logo must be an image."
+              : "Product asset must be an image.",
+        },
         { status: 400 },
       );
     }
     if (buf.byteLength > MAX_IMAGE_BYTES) {
       return NextResponse.json(
-        { error: "Product image is too large (max 12MB)." },
+        {
+          error:
+            kindRaw === "brand_logo"
+              ? "Brand logo is too large (max 12MB)."
+              : "Product image is too large (max 12MB).",
+        },
         { status: 400 },
       );
     }

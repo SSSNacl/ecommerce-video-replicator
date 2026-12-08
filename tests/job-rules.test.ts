@@ -267,9 +267,11 @@ describe("job rules", () => {
       referenceAssetId: ref.id,
       productAssetIds: [img.id],
       spendCapCents: 500,
+      specPackId: "tiktok_reels",
     });
     expect(created.ok).toBe(true);
     if (!created.ok) return;
+    expect(created.job.spec_pack_id).toBe("tiktok_reels");
 
     await tickJob(created.job.id); // submit
     await new Promise((r) => setTimeout(r, 40));
@@ -278,6 +280,189 @@ describe("job rules", () => {
     const job = getJob(created.job.id)!;
     expect(job.status).toBe("succeeded");
     expect(job.output_asset_id).toBeTruthy();
+    expect(job.provider_output_key).toBeTruthy();
     expect(getCredits(user.id)).toBe(1); // started with 2, consumed 1
+
+    const { getStorage } = await import("../src/lib/storage");
+    const { probeDurationSeconds } = await import("../src/lib/postprocess");
+    const outputAbs = getStorage().getAbsolutePath(
+      path.join("outputs", `${job.id}.mp4`),
+    );
+    expect(fs.existsSync(outputAbs)).toBe(true);
+
+    const { spawnSync } = await import("node:child_process");
+    const probe = spawnSync(
+      "ffprobe",
+      [
+        "-v",
+        "error",
+        "-select_streams",
+        "v:0",
+        "-show_entries",
+        "stream=width,height",
+        "-of",
+        "csv=p=0",
+        outputAbs,
+      ],
+      { encoding: "utf8" },
+    );
+    expect(probe.status).toBe(0);
+    expect(probe.stdout.trim()).toBe("1080,1920");
+    const duration = await probeDurationSeconds(outputAbs);
+    expect(duration).toBeLessThanOrEqual(15.05);
+  });
+
+  it("stores chosen spec pack and rejects unknown packs", async () => {
+    const { user, ref, img } = await seedUserAndAssets();
+    const bad = createJob({
+      userId: user.id,
+      referenceAssetId: ref.id,
+      productAssetIds: [img.id],
+      spendCapCents: 500,
+      specPackId: "not_a_real_pack",
+    });
+    expect(bad.ok).toBe(false);
+    if (bad.ok) return;
+    expect(bad.code).toBe("invalid_spec_pack");
+
+    const ok = createJob({
+      userId: user.id,
+      referenceAssetId: ref.id,
+      productAssetIds: [img.id],
+      spendCapCents: 500,
+      specPackId: "amazon_main",
+      brandOverlays: {
+        showCaption: true,
+        captionText: "Ship today · $19",
+        showCta: true,
+        ctaText: "Shop now",
+      },
+    });
+    expect(ok.ok).toBe(true);
+    if (!ok.ok) return;
+    expect(ok.job.spec_pack_id).toBe("amazon_main");
+    expect(ok.job.brand_overlays_json).toMatch(/Ship today/);
+  });
+
+  it("applies brand overlays on package and supports re-export without resubmit", async () => {
+    const { user, ref, img } = await seedUserAndAssets();
+    const fixture = path.join(process.cwd(), "data", "fixtures", "placeholder.mp4");
+    expect(fs.existsSync(fixture)).toBe(true);
+
+    // Minimal solid-red PNG logo for ffmpeg overlay
+    const zlib = await import("node:zlib");
+    function pngChunk(type: string, data: Buffer) {
+      const typeBuf = Buffer.from(type);
+      const len = Buffer.alloc(4);
+      len.writeUInt32BE(data.length);
+      const crc = Buffer.alloc(4);
+      crc.writeUInt32BE(zlib.crc32(Buffer.concat([typeBuf, data])) >>> 0);
+      return Buffer.concat([len, typeBuf, data, crc]);
+    }
+    const w = 80;
+    const h = 40;
+    const ihdr = Buffer.alloc(13);
+    ihdr.writeUInt32BE(w, 0);
+    ihdr.writeUInt32BE(h, 4);
+    ihdr[8] = 8;
+    ihdr[9] = 2;
+    const rows: Buffer[] = [];
+    for (let y = 0; y < h; y++) {
+      const row = Buffer.alloc(1 + w * 3, 0);
+      for (let x = 0; x < w; x++) {
+        row[1 + x * 3] = 220;
+        row[2 + x * 3] = 40;
+        row[3 + x * 3] = 40;
+      }
+      rows.push(row);
+    }
+    const logoPng = Buffer.concat([
+      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+      pngChunk("IHDR", ihdr),
+      pngChunk("IDAT", zlib.deflateSync(Buffer.concat(rows))),
+      pngChunk("IEND", Buffer.alloc(0)),
+    ]);
+
+    const logo = await saveUpload({
+      userId: user.id,
+      kind: "brand_logo",
+      filename: "logo.png",
+      mimeType: "image/png",
+      data: logoPng,
+    });
+
+    setVideoProviderForTests(new MockVideoProvider({ delayMs: 10 }));
+    let submits = 0;
+    const base = new MockVideoProvider({ delayMs: 10 });
+    setVideoProviderForTests({
+      name: "counting-mock-pack",
+      async submit(input) {
+        submits += 1;
+        return base.submit(input);
+      },
+      async getStatus(id) {
+        return base.getStatus(id);
+      },
+    });
+
+    const created = createJob({
+      userId: user.id,
+      referenceAssetId: ref.id,
+      productAssetIds: [img.id],
+      spendCapCents: 500,
+      specPackId: "site_pdp",
+      brandOverlays: {
+        logoAssetId: logo.id,
+        showLogo: true,
+        showCaption: true,
+        captionText: "New drop",
+        showCta: true,
+        ctaText: "Buy",
+      },
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+
+    await tickJob(created.job.id);
+    await new Promise((r) => setTimeout(r, 40));
+    await tickJob(created.job.id);
+
+    const job = getJob(created.job.id)!;
+    expect(job.status).toBe("succeeded");
+    expect(submits).toBe(1);
+
+    const { getStorage } = await import("../src/lib/storage");
+    const outputAbs = getStorage().getAbsolutePath(
+      path.join("outputs", `${job.id}.mp4`),
+    );
+    const { spawnSync } = await import("node:child_process");
+    const probe = spawnSync(
+      "ffprobe",
+      [
+        "-v",
+        "error",
+        "-select_streams",
+        "v:0",
+        "-show_entries",
+        "stream=width,height",
+        "-of",
+        "csv=p=0",
+        outputAbs,
+      ],
+      { encoding: "utf8" },
+    );
+    expect(probe.status).toBe(0);
+    expect(probe.stdout.trim()).toBe("1080,1080");
+
+    const { updateJobOverlays } = await import("../src/lib/jobs/service");
+    const updated = await updateJobOverlays(job.id, user.id, {
+      showLogo: false,
+      showCaption: true,
+      captionText: "Updated price $12",
+      showCta: false,
+    });
+    expect(updated.ok).toBe(true);
+    expect(submits).toBe(1);
+    expect(getJob(job.id)?.brand_overlays_json).toMatch(/Updated price/);
   });
 });

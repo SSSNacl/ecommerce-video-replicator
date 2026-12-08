@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { brandOverlaysSchema } from "@/lib/brand-overlays";
 import { getCurrentUser } from "@/lib/auth";
 import { createJob, listJobsForUser, publicJob } from "@/lib/jobs/service";
 import { kickWorkerOnce } from "@/lib/jobs/worker";
+import { isSpecPackId } from "@/lib/spec-packs";
 
 const createSchema = z.object({
   jobId: z.string().uuid().optional(),
@@ -10,6 +12,8 @@ const createSchema = z.object({
   productAssetIds: z.array(z.string().uuid()).min(1).max(20),
   spendCapCents: z.number().int().min(0).max(1_000_000),
   confirmSpendCap: z.literal(true),
+  specPackId: z.string().optional(),
+  brandOverlays: brandOverlaysSchema.optional(),
 });
 
 export async function GET() {
@@ -45,12 +49,21 @@ export async function POST(request: Request) {
     );
   }
 
+  if (parsed.data.specPackId && !isSpecPackId(parsed.data.specPackId)) {
+    return NextResponse.json(
+      { error: "Unknown output spec pack.", code: "invalid_spec_pack" },
+      { status: 400 },
+    );
+  }
+
   const result = createJob({
     jobId: parsed.data.jobId,
     userId: user.id,
     referenceAssetId: parsed.data.referenceAssetId,
     productAssetIds: parsed.data.productAssetIds,
     spendCapCents: parsed.data.spendCapCents,
+    specPackId: parsed.data.specPackId,
+    brandOverlays: parsed.data.brandOverlays,
   });
 
   if (!result.ok) {
