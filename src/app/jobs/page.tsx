@@ -10,6 +10,7 @@ import {
   PageHeader,
   StatusBadge,
 } from "@/components/ui";
+import { formatMoneyCents } from "@/lib/ui-labels";
 
 type Job = {
   id: string;
@@ -36,28 +37,28 @@ export default function JobsPage() {
   }, [router]);
 
   if (!jobs) {
-    return <LoadingLine label="Loading jobs…" />;
+    return <LoadingLine label="正在加载任务…" />;
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Jobs"
-        description="Track remake status, spend caps, and downloads."
+        title="任务"
+        description="查看复刻状态、花费上限与下载进度。"
         actions={
           <Link href="/jobs/new">
-            <Button type="button">New job</Button>
+            <Button type="button">新建任务</Button>
           </Link>
         }
       />
 
       {!jobs.length ? (
         <EmptyState
-          title="No jobs yet"
-          body="Start a remake when you have a reference video and at least one product image."
+          title="还没有任务"
+          body="准备好参考视频和至少一张商品图后，即可开始复刻。"
           action={
             <Link href="/jobs/new">
-              <Button type="button">Create first job</Button>
+              <Button type="button">创建第一个任务</Button>
             </Link>
           }
         />
@@ -80,11 +81,12 @@ export default function JobsPage() {
                   </p>
                   <p className="mt-1 text-sm text-[var(--fg)]">
                     <span className="tabular font-semibold">
-                      ${(job.estimatedCostCents / 100).toFixed(2)}
+                      {formatMoneyCents(job.estimatedCostCents)}
                     </span>
                     <span className="text-[var(--fg-muted)]">
                       {" "}
-                      est. · {new Date(job.createdAt).toLocaleString()}
+                      预估 ·{" "}
+                      {new Date(job.createdAt).toLocaleString("zh-CN")}
                     </span>
                   </p>
                 </div>

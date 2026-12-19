@@ -17,12 +17,12 @@ export async function POST(request: Request) {
     process.env.NODE_ENV !== "production" ||
     process.env.ALLOW_DEV_CREDIT_GRANT === "1";
   if (!allow) {
-    return NextResponse.json({ error: "Not available." }, { status: 403 });
+    return NextResponse.json({ error: "不可用。" }, { status: 403 });
   }
 
   const user = await getCurrentUser();
   if (!user) {
-    return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+    return NextResponse.json({ error: "请先登录。" }, { status: 401 });
   }
 
   let json: unknown = {};
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
 
   const parsed = schema.safeParse(json ?? {});
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid amount." }, { status: 400 });
+    return NextResponse.json({ error: "数量无效。" }, { status: 400 });
   }
 
   grantCredits(user.id, parsed.data.amount);

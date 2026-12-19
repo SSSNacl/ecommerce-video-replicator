@@ -26,8 +26,10 @@
   --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.06);
   --shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.08);
   --radius: 10px;
-  --font-display: var(--font-display-face), "Source Serif 4", Georgia, serif;
-  --font-body: var(--font-body-face), "Source Sans 3", "Segoe UI", sans-serif;
+  --font-display: var(--font-display-face), "Noto Serif SC", "Source Han Serif SC",
+    Georgia, serif;
+  --font-body: var(--font-body-face), "Noto Sans SC", "Source Han Sans SC",
+    "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 
 @layer base {

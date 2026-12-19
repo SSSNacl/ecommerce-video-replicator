@@ -11,30 +11,30 @@ export async function GET(
 ) {
   const user = await getCurrentUser();
   if (!user) {
-    return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+    return NextResponse.json({ error: "请先登录。" }, { status: 401 });
   }
 
   const { id } = await context.params;
   const job = getJob(id);
   if (!job || job.user_id !== user.id) {
-    return NextResponse.json({ error: "Job not found." }, { status: 404 });
+    return NextResponse.json({ error: "未找到该任务。" }, { status: 404 });
   }
 
   if (job.status !== "succeeded" || !job.output_asset_id) {
     return NextResponse.json(
-      { error: "Output is not ready yet." },
+      { error: "输出尚未就绪。" },
       { status: 409 },
     );
   }
 
   const asset = getAsset(job.output_asset_id);
   if (!asset) {
-    return NextResponse.json({ error: "Output asset missing." }, { status: 404 });
+    return NextResponse.json({ error: "缺少输出素材。" }, { status: 404 });
   }
 
   const abs = getStorage().getAbsolutePath(asset.storage_key);
   if (!fs.existsSync(abs)) {
-    return NextResponse.json({ error: "File missing on disk." }, { status: 404 });
+    return NextResponse.json({ error: "磁盘上找不到文件。" }, { status: 404 });
   }
 
   const data = fs.readFileSync(abs);

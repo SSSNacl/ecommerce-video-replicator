@@ -1,24 +1,26 @@
 import type { Metadata } from "next";
-import { Source_Sans_3, Source_Serif_4 } from "next/font/google";
+import { Noto_Sans_SC, Noto_Serif_SC } from "next/font/google";
 import { AppShell } from "@/components/AppShell";
 import "./globals.css";
 
-const display = Source_Serif_4({
+const display = Noto_Serif_SC({
   subsets: ["latin"],
+  weight: ["600", "700"],
   variable: "--font-display-face",
   display: "swap",
 });
 
-const body = Source_Sans_3({
+const body = Noto_Sans_SC({
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-body-face",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Remake — ecommerce video remake",
+  title: "Remake — 电商视频复刻",
   description:
-    "Upload a reference video and product images, pick an output spec pack, confirm a spend cap, and download a remake MP4 with optional brand overlays.",
+    "上传参考视频与商品图，选择输出规格包，确认花费上限，下载带可选品牌叠加的复刻 MP4。",
 };
 
 export default function RootLayout({
@@ -27,7 +29,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`}>
+    <html lang="zh-CN" className={`${display.variable} ${body.variable}`}>
       <body className="font-sans antialiased">
         <AppShell>{children}</AppShell>
       </body>

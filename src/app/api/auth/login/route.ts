@@ -18,18 +18,18 @@ export async function POST(request: Request) {
   try {
     json = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return NextResponse.json({ error: "无效的 JSON。" }, { status: 400 });
   }
 
   const parsed = bodySchema.safeParse(json);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid credentials." }, { status: 400 });
+    return NextResponse.json({ error: "凭据无效。" }, { status: 400 });
   }
 
   const user = findUserByEmail(parsed.data.email);
   if (!user || !(await verifyPassword(parsed.data.password, user.password_hash))) {
     return NextResponse.json(
-      { error: "Email or password is incorrect." },
+      { error: "邮箱或密码不正确。" },
       { status: 401 },
     );
   }

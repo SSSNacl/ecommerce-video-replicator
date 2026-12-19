@@ -109,14 +109,14 @@ export class MockVideoProvider implements VideoProvider {
     if (!task) {
       return {
         status: "unknown",
-        errorMessage: "Provider task not found (ambiguous).",
+        errorMessage: "未找到服务商任务（结果不明确）。",
       };
     }
 
     if (task.forceUnknown) {
       return {
         status: "unknown",
-        errorMessage: "Mock provider returned an ambiguous result.",
+        errorMessage: "Mock 服务商返回了不明确结果。",
       };
     }
 
@@ -125,7 +125,7 @@ export class MockVideoProvider implements VideoProvider {
     }
 
     if (task.forceFail) {
-      return { status: "failed", errorMessage: "Mock provider forced failure." };
+      return { status: "failed", errorMessage: "Mock 服务商强制失败。" };
     }
 
     await fsPromises.mkdir(path.dirname(task.outputPath), { recursive: true });

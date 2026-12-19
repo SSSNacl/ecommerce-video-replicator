@@ -8,7 +8,7 @@ export async function POST(
 ) {
   const user = await getCurrentUser();
   if (!user) {
-    return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+    return NextResponse.json({ error: "请先登录。" }, { status: 401 });
   }
 
   const { id } = await context.params;
@@ -20,6 +20,6 @@ export async function POST(
   return NextResponse.json({
     job: publicJob(result.job),
     notice:
-      "Cancel stops local polling only. If the provider already accepted the task, it may still bill.",
+      "取消仅停止本地轮询。若服务商已接受任务，仍可能计费。",
   });
 }

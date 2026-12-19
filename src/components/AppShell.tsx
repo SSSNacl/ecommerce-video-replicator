@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { formatCredits } from "@/lib/ui-labels";
 import { Button } from "./ui";
 
 type User = { id: string; email: string; credits: number };
@@ -65,7 +66,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </span>
           {!isMarketing ? (
             <span className="hidden text-xs font-medium text-[var(--fg-subtle)] sm:inline">
-              workspace
+              工作台
             </span>
           ) : null}
         </Link>
@@ -74,26 +75,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {user ? (
             <>
               <Link href="/jobs/new" className={`${navLink} px-2 py-1`}>
-                New job
+                新建任务
               </Link>
               <Link href="/jobs" className={`${navLink} px-2 py-1`}>
-                Jobs
+                任务
               </Link>
               <span className="mx-1 hidden tabular rounded-md border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-semibold text-[var(--fg)] shadow-soft sm:inline">
-                {user.credits} credit{user.credits === 1 ? "" : "s"}
+                {formatCredits(user.credits)}
               </span>
               <Button variant="ghost" onClick={logout} type="button">
-                Sign out
+                退出
               </Button>
             </>
           ) : user === null ? (
             <>
               <Link href="/login" className={`${navLink} px-2 py-1`}>
-                Sign in
+                登录
               </Link>
               <Link href="/signup">
                 <Button type="button" className="ml-1">
-                  {isMarketing ? "Open workspace" : "Sign up"}
+                  {isMarketing ? "进入工作台" : "注册"}
                 </Button>
               </Link>
             </>
@@ -108,22 +109,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <footer className="mt-14 space-y-3 border-t border-[var(--border)] pt-6 text-xs leading-relaxed text-[var(--fg-muted)]">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Link href="/privacy" className="hover:text-[var(--fg)]">
-            Privacy
+            隐私政策
           </Link>
           <Link href="/terms" className="hover:text-[var(--fg)]">
-            Terms
+            使用条款
           </Link>
           <Link href="/jobs" className="hover:text-[var(--fg)]">
-            Workspace
+            工作台
           </Link>
         </div>
         <p>
-          Assets may later be sent to a chosen video provider (name not locked
-          yet). You are responsible for the reference video you upload.
+          素材日后可能发送至选定的视频服务商（具体名称尚未确定）。你需自行对上传的参考视频负责。
         </p>
         <p>
-          Remake does not promise that remaking others&apos; ads is legal, and
-          does not promise conversion or sales results.
+          Remake
+          不承诺「复刻他人广告」一定合法，也不承诺转化率或销售结果。
         </p>
       </footer>
     </div>

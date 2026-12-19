@@ -1,4 +1,5 @@
 import { type ButtonHTMLAttributes, type InputHTMLAttributes } from "react";
+import { statusLabel } from "@/lib/ui-labels";
 
 export function Button({
   variant = "primary",
@@ -43,7 +44,7 @@ export function Label({
   return (
     <label
       htmlFor={htmlFor}
-      className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-[var(--fg-muted)]"
+      className="mb-1.5 block text-xs font-semibold tracking-wide text-[var(--fg-muted)]"
     >
       {children}
     </label>
@@ -82,7 +83,7 @@ export function Notice({
       "border-[var(--danger)]/25 bg-[var(--danger-soft)] text-[var(--danger)]",
   }[tone];
   return (
-    <div className={`rounded-remake border px-3.5 py-2.5 text-sm ${color}`}>
+    <div className={`rounded-remake border px-3.5 py-2.5 text-sm leading-relaxed ${color}`}>
       {children}
     </div>
   );
@@ -100,9 +101,9 @@ export function StatusBadge({ status }: { status: string }) {
   };
   return (
     <span
-      className={`inline-flex items-center rounded-md border border-[var(--border)] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] ${map[status] ?? "text-[var(--fg-muted)]"}`}
+      className={`inline-flex items-center whitespace-nowrap rounded-md border border-[var(--border)] px-2 py-0.5 text-[11px] font-semibold tracking-wide ${map[status] ?? "text-[var(--fg-muted)]"}`}
     >
-      {status}
+      {statusLabel(status)}
     </span>
   );
 }
@@ -123,7 +124,7 @@ export function PageHeader({
           {title}
         </h1>
         {description ? (
-          <p className="mt-1 max-w-2xl text-sm text-[var(--fg-muted)]">
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[var(--fg-muted)]">
             {description}
           </p>
         ) : null}
@@ -142,7 +143,7 @@ export function StatChip({
 }) {
   return (
     <div className="rounded-remake border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2.5 shadow-soft">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--fg-muted)]">
+      <p className="text-[11px] font-semibold tracking-wide text-[var(--fg-muted)]">
         {label}
       </p>
       <p className="mt-1 tabular text-sm font-semibold text-[var(--fg)]">
@@ -164,13 +165,15 @@ export function EmptyState({
   return (
     <Card className="flex flex-col items-start gap-3 py-10 text-left sm:items-center sm:text-center">
       <h2 className="text-base font-semibold text-[var(--fg)]">{title}</h2>
-      <p className="max-w-md text-sm text-[var(--fg-muted)]">{body}</p>
+      <p className="max-w-md text-sm leading-relaxed text-[var(--fg-muted)]">
+        {body}
+      </p>
       {action}
     </Card>
   );
 }
 
-export function LoadingLine({ label = "Loading…" }: { label?: string }) {
+export function LoadingLine({ label = "加载中…" }: { label?: string }) {
   return (
     <div className="flex items-center gap-3 text-sm text-[var(--fg-muted)]">
       <span className="h-2 w-2 animate-soft-pulse rounded-full bg-[var(--accent)]" />

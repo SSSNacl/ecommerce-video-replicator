@@ -1,10 +1,10 @@
-/** Static product UI mock used on the landing hero — visual only, not interactive. */
+/** 落地页 Hero 中的静态产品界面示意 — 仅视觉，不可交互。 */
 
 const STEPS = [
-  { id: "01", label: "Assets", detail: "Reference MP4 + product images" },
-  { id: "02", label: "Spec pack", detail: "TikTok / Reels · 9:16 · ≤15s" },
-  { id: "03", label: "Spend cap", detail: "$2.00 confirmed before enqueue" },
-  { id: "04", label: "Export", detail: "MP4 ready · overlays optional" },
+  { id: "01", label: "素材", detail: "参考 MP4 + 商品图" },
+  { id: "02", label: "规格包", detail: "TikTok / Reels · 9:16 · ≤15s" },
+  { id: "03", label: "花费上限", detail: "入队前确认 $2.00" },
+  { id: "04", label: "导出", detail: "MP4 就绪 · 可选叠加" },
 ];
 
 export function ProductPreview() {
@@ -22,28 +22,26 @@ export function ProductPreview() {
             <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
           </div>
           <p className="text-[11px] font-semibold tracking-wide text-[var(--fg-muted)]">
-            Remake workspace
+            Remake 工作台
           </p>
           <span className="tabular rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent)]">
-            2 credits
+            2 积分
           </span>
         </div>
 
         <div className="grid gap-0 sm:grid-cols-[1.05fr_0.95fr]">
           <div className="space-y-3 border-b border-[var(--border)] p-4 sm:border-b-0 sm:border-r">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--fg-muted)]">
-                New remake
+              <p className="text-xs font-semibold tracking-wide text-[var(--fg-muted)]">
+                新建复刻
               </p>
               <span className="rounded-md border border-[var(--border)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--fg-muted)]">
-                Draft
+                草稿
               </span>
             </div>
 
             <div className="rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg)] px-3 py-4">
-              <p className="text-xs font-semibold text-[var(--fg)]">
-                Reference video
-              </p>
+              <p className="text-xs font-semibold text-[var(--fg)]">参考视频</p>
               <p className="mt-1 text-[11px] text-[var(--fg-muted)]">
                 competitor_ad_ref.mp4 · 18.4 MB
               </p>
@@ -53,7 +51,7 @@ export function ProductPreview() {
             </div>
 
             <div className="grid grid-cols-3 gap-2">
-              {["front.jpg", "detail.jpg", "pack.jpg"].map((name) => (
+              {["正面.jpg", "细节.jpg", "包装.jpg"].map((name) => (
                 <div
                   key={name}
                   className="rounded-md border border-[var(--border)] bg-[var(--bg-soft)] p-2"
@@ -76,32 +74,32 @@ export function ProductPreview() {
                 </span>
               </div>
               <p className="mt-1 text-[11px] text-[var(--fg-muted)]">
-                1080×1920 · ≤15s · Remake product default
+                1080×1920 · ≤15s · Remake 产品默认
               </p>
             </div>
           </div>
 
           <div className="space-y-3 p-4">
             <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] p-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--fg-muted)]">
-                Cost check
+              <p className="text-[11px] font-semibold tracking-wide text-[var(--fg-muted)]">
+                费用核对
               </p>
               <div className="mt-2 flex items-end justify-between gap-2">
                 <div>
-                  <p className="text-[11px] text-[var(--fg-muted)]">Estimate</p>
+                  <p className="text-[11px] text-[var(--fg-muted)]">预估</p>
                   <p className="tabular text-lg font-semibold text-[var(--fg)]">
                     $1.40
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-[11px] text-[var(--fg-muted)]">Spend cap</p>
+                  <p className="text-[11px] text-[var(--fg-muted)]">花费上限</p>
                   <p className="tabular text-lg font-semibold text-[var(--fg)]">
                     $2.00
                   </p>
                 </div>
               </div>
               <p className="mt-2 text-[11px] text-[var(--ok)]">
-                Under cap · ready to enqueue
+                未超上限 · 可入队
               </p>
             </div>
 
@@ -112,21 +110,21 @@ export function ProductPreview() {
                     Logo
                   </span>
                   <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold text-white/80">
-                    Preview
+                    预览
                   </span>
                 </div>
                 <div className="absolute inset-x-4 bottom-10 rounded bg-black/45 px-2 py-1 text-center text-[10px] font-medium text-white">
-                  Free shipping · $29
+                  包邮 · $29
                 </div>
                 <div className="absolute inset-x-6 bottom-3 rounded-md bg-indigo-500 px-2 py-1 text-center text-[10px] font-semibold text-white">
-                  Shop now
+                  立即购买
                 </div>
               </div>
             </div>
 
             <div className="flex items-center justify-between gap-2 rounded-lg bg-[var(--fg)] px-3 py-2.5 text-white">
-              <span className="text-xs font-semibold">Confirm & enqueue</span>
-              <span className="tabular text-[11px] text-white/70">async</span>
+              <span className="text-xs font-semibold">确认并入队</span>
+              <span className="tabular text-[11px] text-white/70">异步</span>
             </div>
           </div>
         </div>
