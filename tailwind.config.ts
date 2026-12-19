@@ -9,8 +9,29 @@ export default {
   theme: {
     extend: {
       colors: {
-        background: "var(--background)",
-        foreground: "var(--foreground)",
+        canvas: "var(--bg)",
+        surface: "var(--bg-elevated)",
+        muted: "var(--bg-muted)",
+        ink: "var(--fg)",
+        "ink-muted": "var(--fg-muted)",
+        accent: "var(--accent)",
+        border: "var(--border)",
+      },
+      fontFamily: {
+        display: ["var(--font-display)"],
+        sans: ["var(--font-body)"],
+      },
+      boxShadow: {
+        soft: "var(--shadow-sm)",
+        panel: "var(--shadow-md)",
+        lift: "var(--shadow-lg)",
+      },
+      borderRadius: {
+        remake: "var(--radius)",
+      },
+      maxWidth: {
+        workspace: "68rem",
+        marketing: "72rem",
       },
     },
   },

@@ -24,29 +24,31 @@ export default function SignupPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? "Sign up failed.");
+        setError(data.error ?? "注册失败。");
         return;
       }
       router.push("/jobs/new");
     } catch {
-      setError("Network error.");
+      setError("网络错误。");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <Card className="mx-auto max-w-md space-y-4">
+    <Card className="mx-auto space-y-5">
       <div>
-        <h1 className="text-xl font-semibold">Sign up</h1>
-        <p className="mt-1 text-sm text-[var(--fg-muted)]">
-          Email + password for closed beta. No email verification in local
-          development.
+        <h1 className="font-display text-2xl font-semibold tracking-tight">
+          创建账号
+        </h1>
+        <p className="mt-1 text-sm leading-relaxed text-[var(--fg-muted)]">
+          封闭测试使用邮箱 + 密码。新账号赠送 2
+          次试用积分。本地开发不验证邮箱。
         </p>
       </div>
       <form onSubmit={onSubmit} className="space-y-3">
         <div>
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">邮箱</Label>
           <Input
             id="email"
             type="email"
@@ -57,7 +59,7 @@ export default function SignupPage() {
           />
         </div>
         <div>
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">密码</Label>
           <Input
             id="password"
             type="password"
@@ -70,13 +72,13 @@ export default function SignupPage() {
         </div>
         {error ? <Notice tone="danger">{error}</Notice> : null}
         <Button type="submit" disabled={loading} className="w-full">
-          {loading ? "Creating…" : "Create account"}
+          {loading ? "创建中…" : "创建账号"}
         </Button>
       </form>
       <p className="text-sm text-[var(--fg-muted)]">
-        Already have an account?{" "}
-        <Link href="/login" className="text-[var(--accent)]">
-          Sign in
+        已有账号？{" "}
+        <Link href="/login" className="font-medium text-[var(--accent)]">
+          登录
         </Link>
       </p>
     </Card>

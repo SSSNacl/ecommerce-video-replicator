@@ -203,8 +203,8 @@ describe("job rules", () => {
     expect(cancelled.ok).toBe(true);
     if (!cancelled.ok) return;
     expect(cancelled.job.status).toBe("cancelled");
-    expect(cancelled.job.error_message ?? "").toMatch(/may still have been billed/i);
-    expect(cancelled.job.error_message ?? "").not.toMatch(/was not billed/i);
+    expect(cancelled.job.error_message ?? "").toMatch(/仍可能产生费用|may still have been billed/i);
+    expect(cancelled.job.error_message ?? "").not.toMatch(/未产生费用|was not billed/i);
 
     let polled = false;
     setVideoProviderForTests({

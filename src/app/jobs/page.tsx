@@ -3,13 +3,21 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Button, Card, StatusBadge } from "@/components/ui";
+import {
+  Button,
+  EmptyState,
+  LoadingLine,
+  PageHeader,
+  StatusBadge,
+} from "@/components/ui";
+import { formatMoneyCents } from "@/lib/ui-labels";
 
 type Job = {
   id: string;
   status: string;
   estimatedCostCents: number;
   createdAt: string;
+  specPackId?: string;
 };
 
 export default function JobsPage() {
@@ -29,45 +37,60 @@ export default function JobsPage() {
   }, [router]);
 
   if (!jobs) {
-    return <p className="text-sm text-[var(--fg-muted)]">Loading jobs…</p>;
+    return <LoadingLine label="正在加载任务…" />;
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Jobs</h1>
-        <Link href="/jobs/new">
-          <Button type="button">New job</Button>
-        </Link>
-      </div>
+      <PageHeader
+        title="任务"
+        description="查看复刻状态、花费上限与下载进度。"
+        actions={
+          <Link href="/jobs/new">
+            <Button type="button">新建任务</Button>
+          </Link>
+        }
+      />
 
       {!jobs.length ? (
-        <Card>
-          <p className="text-sm text-[var(--fg-muted)]">
-            No jobs yet. Start a remake when you have a reference video and
-            product images.
-          </p>
-        </Card>
+        <EmptyState
+          title="还没有任务"
+          body="准备好参考视频和至少一张商品图后，即可开始复刻。"
+          action={
+            <Link href="/jobs/new">
+              <Button type="button">创建第一个任务</Button>
+            </Link>
+          }
+        />
       ) : (
-        <ul className="space-y-3">
-          {jobs.map((job) => (
-            <li key={job.id}>
+        <ul className="overflow-hidden rounded-remake border border-[var(--border)] bg-[var(--bg-elevated)] shadow-soft">
+          {jobs.map((job, index) => (
+            <li
+              key={job.id}
+              className={
+                index > 0 ? "border-t border-[var(--border)]" : undefined
+              }
+            >
               <Link
                 href={`/jobs/${job.id}`}
-                className="block rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] p-4 hover:border-[var(--accent)]"
+                className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition hover:bg-[var(--bg-soft)] sm:px-5"
               >
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="font-mono text-xs text-[var(--fg-muted)]">
-                      {job.id}
-                    </p>
-                    <p className="mt-1 text-sm">
-                      Est. ${(job.estimatedCostCents / 100).toFixed(2)} ·{" "}
-                      {new Date(job.createdAt).toLocaleString()}
-                    </p>
-                  </div>
-                  <StatusBadge status={job.status} />
+                <div className="min-w-0">
+                  <p className="truncate font-mono text-xs text-[var(--fg-muted)]">
+                    {job.id}
+                  </p>
+                  <p className="mt-1 text-sm text-[var(--fg)]">
+                    <span className="tabular font-semibold">
+                      {formatMoneyCents(job.estimatedCostCents)}
+                    </span>
+                    <span className="text-[var(--fg-muted)]">
+                      {" "}
+                      预估 ·{" "}
+                      {new Date(job.createdAt).toLocaleString("zh-CN")}
+                    </span>
+                  </p>
                 </div>
+                <StatusBadge status={job.status} />
               </Link>
             </li>
           ))}

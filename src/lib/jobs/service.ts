@@ -145,7 +145,7 @@ export function createJob(input: CreateJobInput): CreateJobResult {
       return {
         ok: false,
         code: "job_id_conflict",
-        message: "This job_id belongs to another account.",
+        message: "该任务 ID 属于其他账号。",
       };
     }
     logger.info("idempotent job create — returning existing", { jobId });
@@ -156,7 +156,7 @@ export function createJob(input: CreateJobInput): CreateJobResult {
     return {
       ok: false,
       code: "missing_images",
-      message: "At least one product image is required.",
+      message: "至少需要一张商品图。",
     };
   }
 
@@ -164,7 +164,7 @@ export function createJob(input: CreateJobInput): CreateJobResult {
     return {
       ok: false,
       code: "invalid_cap",
-      message: "spend_cap_cents must be a non-negative number.",
+      message: "花费上限必须为非负数。",
     };
   }
 
@@ -173,7 +173,7 @@ export function createJob(input: CreateJobInput): CreateJobResult {
     return {
       ok: false,
       code: "invalid_spec_pack",
-      message: "Unknown output spec pack.",
+      message: "未知的输出规格包。",
     };
   }
 
@@ -182,7 +182,7 @@ export function createJob(input: CreateJobInput): CreateJobResult {
     return {
       ok: false,
       code: "over_cap",
-      message: `Estimated cost (${estimate.estimatedCostCents}¢) exceeds your spend cap (${input.spendCapCents}¢). Job was not submitted.`,
+      message: `预估费用（${estimate.estimatedCostCents}¢）超过花费上限（${input.spendCapCents}¢）。任务未提交。`,
     };
   }
 
@@ -191,7 +191,7 @@ export function createJob(input: CreateJobInput): CreateJobResult {
       ok: false,
       code: "no_credits",
       message:
-        "Trial credits exhausted. Ask a developer to grant credits via the dev endpoint before running more jobs.",
+        "试用积分已用尽。请先通过开发接口发放积分后再继续任务。",
     };
   }
 
@@ -205,7 +205,7 @@ export function createJob(input: CreateJobInput): CreateJobResult {
     return {
       ok: false,
       code: "invalid_reference",
-      message: "Reference video asset not found.",
+      message: "未找到参考视频素材。",
     };
   }
 
@@ -219,7 +219,7 @@ export function createJob(input: CreateJobInput): CreateJobResult {
       return {
         ok: false,
         code: "invalid_image",
-        message: `Product image asset not found: ${assetId}`,
+        message: `未找到商品图素材：${assetId}`,
       };
     }
   }
@@ -240,7 +240,7 @@ export function createJob(input: CreateJobInput): CreateJobResult {
       return {
         ok: false,
         code: "invalid_logo",
-        message: "Brand logo asset not found.",
+        message: "未找到品牌 Logo 素材。",
       };
     }
   }
@@ -342,7 +342,7 @@ export async function tickJob(jobId: string): Promise<JobRow | undefined> {
       return updateJob(jobId, {
         status: "cancelled",
         error_message:
-          "Cancelled locally. Polling stopped. The cloud/provider may still have been billed if work already started.",
+          "已在本地取消，已停止轮询。若云端/服务商已开始处理，仍可能产生费用。",
       });
     }
     return job;
@@ -396,7 +396,7 @@ export async function tickJob(jobId: string): Promise<JobRow | undefined> {
       });
       return updateJob(jobId, {
         status: "failed",
-        error_message: "Provider submit failed.",
+        error_message: "提交到服务商失败。",
       });
     }
   }
@@ -417,14 +417,14 @@ export async function tickJob(jobId: string): Promise<JobRow | undefined> {
         status: "unknown",
         error_message:
           result.errorMessage ??
-          "Provider result is ambiguous. No automatic retry.",
+          "服务商结果不明确。不会自动重试。",
       });
     }
 
     if (result.status === "failed") {
       return updateJob(jobId, {
         status: "failed",
-        error_message: result.errorMessage ?? "Provider reported failure.",
+        error_message: result.errorMessage ?? "服务商报告失败。",
       });
     }
 
@@ -455,7 +455,7 @@ export async function tickJob(jobId: string): Promise<JobRow | undefined> {
         status: "failed",
         provider_output_key: providerKey,
         error_message:
-          "Remake finished but output packaging (spec pack / overlays) failed.",
+          "复刻已完成，但输出封装（规格包 / 叠加层）失败。",
       });
     }
 
@@ -491,7 +491,7 @@ export async function tickJob(jobId: string): Promise<JobRow | undefined> {
     return updateJob(jobId, {
       status: "unknown",
       error_message:
-        "Provider poll failed with an ambiguous error. No automatic retry.",
+        "轮询服务商时出现不明确错误。不会自动重试。",
     });
   }
 }
@@ -507,13 +507,13 @@ export async function updateJobOverlays(
 ): Promise<CreateJobResult> {
   const job = getJob(jobId);
   if (!job || job.user_id !== userId) {
-    return { ok: false, code: "not_found", message: "Job not found." };
+    return { ok: false, code: "not_found", message: "未找到该任务。" };
   }
   if (job.status !== "succeeded" || !job.provider_output_key) {
     return {
       ok: false,
       code: "not_ready",
-      message: "Overlays can be updated after a successful remake.",
+      message: "仅可在复刻成功后更新叠加层。",
     };
   }
 
@@ -530,7 +530,7 @@ export async function updateJobOverlays(
       return {
         ok: false,
         code: "invalid_logo",
-        message: "Brand logo asset not found.",
+        message: "未找到品牌 Logo 素材。",
       };
     }
   }
@@ -561,7 +561,7 @@ export async function updateJobOverlays(
     return {
       ok: false,
       code: "package_failed",
-      message: "Failed to apply brand overlays to the remake.",
+      message: "应用品牌叠加到复刻结果失败。",
     };
   }
 }
@@ -573,7 +573,7 @@ export async function updateJobOverlays(
 export function requestCancel(jobId: string, userId: string): CreateJobResult {
   const job = getJob(jobId);
   if (!job || job.user_id !== userId) {
-    return { ok: false, code: "not_found", message: "Job not found." };
+    return { ok: false, code: "not_found", message: "未找到该任务。" };
   }
   if (
     job.status === "succeeded" ||
@@ -586,7 +586,7 @@ export function requestCancel(jobId: string, userId: string): CreateJobResult {
     cancel_requested: 1,
     status: "cancelled",
     error_message:
-      "Cancelled locally. Polling stopped. The cloud/provider may still have been billed if work already started.",
+      "已在本地取消，已停止轮询。若云端/服务商已开始处理，仍可能产生费用。",
   });
   return { ok: true, job: updated, created: false };
 }

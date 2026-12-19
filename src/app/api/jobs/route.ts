@@ -19,7 +19,7 @@ const createSchema = z.object({
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) {
-    return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+    return NextResponse.json({ error: "请先登录。" }, { status: 401 });
   }
   const jobs = listJobsForUser(user.id).map(publicJob);
   return NextResponse.json({ jobs });
@@ -28,14 +28,14 @@ export async function GET() {
 export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user) {
-    return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+    return NextResponse.json({ error: "请先登录。" }, { status: 401 });
   }
 
   let json: unknown;
   try {
     json = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return NextResponse.json({ error: "无效的 JSON。" }, { status: 400 });
   }
 
   const parsed = createSchema.safeParse(json);
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          "Provide referenceAssetId, productAssetIds, spendCapCents, and confirmSpendCap: true.",
+          "请提供 referenceAssetId、productAssetIds、spendCapCents，以及 confirmSpendCap: true。",
       },
       { status: 400 },
     );
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
 
   if (parsed.data.specPackId && !isSpecPackId(parsed.data.specPackId)) {
     return NextResponse.json(
-      { error: "Unknown output spec pack.", code: "invalid_spec_pack" },
+      { error: "未知的输出规格包。", code: "invalid_spec_pack" },
       { status: 400 },
     );
   }

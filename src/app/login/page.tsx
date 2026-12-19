@@ -24,28 +24,30 @@ export default function LoginPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? "Sign in failed.");
+        setError(data.error ?? "登录失败。");
         return;
       }
       router.push("/jobs");
     } catch {
-      setError("Network error.");
+      setError("网络错误。");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <Card className="mx-auto max-w-md space-y-4">
+    <Card className="mx-auto space-y-5">
       <div>
-        <h1 className="text-xl font-semibold">Sign in</h1>
-        <p className="mt-1 text-sm text-[var(--fg-muted)]">
-          Use the email and password from sign-up.
+        <h1 className="font-display text-2xl font-semibold tracking-tight">
+          登录
+        </h1>
+        <p className="mt-1 text-sm leading-relaxed text-[var(--fg-muted)]">
+          使用注册时的邮箱与密码进入工作台。
         </p>
       </div>
       <form onSubmit={onSubmit} className="space-y-3">
         <div>
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">邮箱</Label>
           <Input
             id="email"
             type="email"
@@ -56,7 +58,7 @@ export default function LoginPage() {
           />
         </div>
         <div>
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">密码</Label>
           <Input
             id="password"
             type="password"
@@ -68,13 +70,13 @@ export default function LoginPage() {
         </div>
         {error ? <Notice tone="danger">{error}</Notice> : null}
         <Button type="submit" disabled={loading} className="w-full">
-          {loading ? "Signing in…" : "Sign in"}
+          {loading ? "登录中…" : "登录"}
         </Button>
       </form>
       <p className="text-sm text-[var(--fg-muted)]">
-        New here?{" "}
-        <Link href="/signup" className="text-[var(--accent)]">
-          Create an account
+        还没有账号？{" "}
+        <Link href="/signup" className="font-medium text-[var(--accent)]">
+          创建账号
         </Link>
       </p>
     </Card>

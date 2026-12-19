@@ -19,13 +19,13 @@ export async function POST(request: Request) {
   try {
     json = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return NextResponse.json({ error: "无效的 JSON。" }, { status: 400 });
   }
 
   const parsed = bodySchema.safeParse(json);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Use a valid email and a password of at least 8 characters." },
+      { error: "请使用有效邮箱，且密码至少 8 位。" },
       { status: 400 },
     );
   }
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
   const { email, password } = parsed.data;
   if (findUserByEmail(email)) {
     return NextResponse.json(
-      { error: "An account with this email already exists." },
+      { error: "该邮箱已注册。" },
       { status: 409 },
     );
   }

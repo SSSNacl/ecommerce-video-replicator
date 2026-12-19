@@ -8,7 +8,7 @@ const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
 export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user) {
-    return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+    return NextResponse.json({ error: "请先登录。" }, { status: 401 });
   }
 
   const form = await request.formData();
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   const file = form.get("file");
 
   if (!(file instanceof File)) {
-    return NextResponse.json({ error: "file is required." }, { status: 400 });
+    return NextResponse.json({ error: "请选择文件。" }, { status: 400 });
   }
 
   if (
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          "kind must be reference_video, product_image, or brand_logo.",
+          "kind 须为 reference_video、product_image 或 brand_logo。",
       },
       { status: 400 },
     );
@@ -55,13 +55,13 @@ export async function POST(request: Request) {
       /\.(mp4|webm|mov|m4v)$/i.test(lower);
     if (!looksVideo) {
       return NextResponse.json(
-        { error: "Reference must be a video file." },
+        { error: "参考文件必须是视频。" },
         { status: 400 },
       );
     }
     if (buf.byteLength > MAX_VIDEO_BYTES) {
       return NextResponse.json(
-        { error: "Reference video is too large (max 80MB)." },
+        { error: "参考视频过大（最大 80MB）。" },
         { status: 400 },
       );
     }
@@ -73,8 +73,8 @@ export async function POST(request: Request) {
         {
           error:
             kindRaw === "brand_logo"
-              ? "Brand logo must be an image."
-              : "Product asset must be an image.",
+              ? "品牌 Logo 必须是图片。"
+              : "商品素材必须是图片。",
         },
         { status: 400 },
       );
@@ -84,8 +84,8 @@ export async function POST(request: Request) {
         {
           error:
             kindRaw === "brand_logo"
-              ? "Brand logo is too large (max 12MB)."
-              : "Product image is too large (max 12MB).",
+              ? "品牌 Logo 过大（最大 12MB）。"
+              : "商品图过大（最大 12MB）。",
         },
         { status: 400 },
       );

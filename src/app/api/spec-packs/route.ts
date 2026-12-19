@@ -5,6 +5,6 @@ import { listSpecPacks } from "@/lib/spec-packs";
 export async function GET() {
   return NextResponse.json({
     packs: listSpecPacks(),
-    note: "Numeric targets are Remake product defaults, not live platform rule checks.",
+    note: "数值目标为 Remake 产品默认，不是平台实时规则校验。",
   });
 }

@@ -10,20 +10,20 @@ const schema = z.object({
 export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user) {
-    return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+    return NextResponse.json({ error: "请先登录。" }, { status: 401 });
   }
 
   let json: unknown;
   try {
     json = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return NextResponse.json({ error: "无效的 JSON。" }, { status: 400 });
   }
 
   const parsed = schema.safeParse(json);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "imageCount must be an integer from 1 to 20." },
+      { error: "imageCount 须为 1–20 的整数。" },
       { status: 400 },
     );
   }
