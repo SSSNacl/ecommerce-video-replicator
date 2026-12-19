@@ -2,7 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Button, Card, Input, Label, Notice } from "@/components/ui";
+import {
+  Button,
+  Card,
+  Input,
+  Label,
+  LoadingLine,
+  Notice,
+  PageHeader,
+  StatChip,
+} from "@/components/ui";
 
 type Asset = { id: string; filename: string; kind: string };
 
@@ -194,26 +203,53 @@ export default function NewJobPage() {
   }
 
   if (!ready) {
-    return <p className="text-sm text-[var(--fg-muted)]">Loading…</p>;
+    return <LoadingLine />;
   }
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">New remake job</h1>
-        <p className="mt-1 text-sm text-[var(--fg-muted)]">
-          Automatic after cost confirmation — no director review gates.
-        </p>
+      <PageHeader
+        title="New remake job"
+        description="Upload assets, pick a spec pack, confirm a spend cap, then enqueue. No director review gates."
+      />
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <StatChip
+          label="Credits remaining"
+          value={`${credits} credit${credits === 1 ? "" : "s"}`}
+        />
+        <StatChip
+          label="Stub estimate"
+          value={
+            estimateCents != null
+              ? `$${(estimateCents / 100).toFixed(2)}`
+              : "Add images"
+          }
+        />
+        <StatChip
+          label="Spend cap"
+          value={
+            Number.isFinite(spendCapCents)
+              ? `$${(spendCapCents / 100).toFixed(2)}`
+              : "—"
+          }
+        />
       </div>
 
-      <Notice tone="muted">
-        You have {credits} credit{credits === 1 ? "" : "s"} remaining (trial
-        wallet). Each successful generation uses 1 credit.
+      <Notice tone={credits < 1 ? "warn" : "muted"}>
+        Each successful generation uses 1 credit. New accounts start with 2
+        trial successes. Local/dev can grant a starter credit pack below — no
+        payment provider is integrated.
       </Notice>
 
       <form onSubmit={onSubmit} className="space-y-5">
         <Card className="space-y-3">
-          <h2 className="font-medium">1. Reference video</h2>
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-base font-semibold">1. Reference video</h2>
+            <span className="text-xs font-medium text-[var(--fg-subtle)]">
+              Required
+            </span>
+          </div>
           <Input
             type="file"
             accept="video/*"
@@ -226,11 +262,20 @@ export default function NewJobPage() {
             <p className="text-sm text-[var(--ok)]">
               Uploaded: {reference.filename}
             </p>
-          ) : null}
+          ) : (
+            <p className="text-sm text-[var(--fg-muted)]">
+              Choose the competitor or reference MP4 to remake from.
+            </p>
+          )}
         </Card>
 
         <Card className="space-y-3">
-          <h2 className="font-medium">2. Product images</h2>
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-base font-semibold">2. Product images</h2>
+            <span className="tabular text-xs font-medium text-[var(--fg-subtle)]">
+              {images.length} added
+            </span>
+          </div>
           <Input
             type="file"
             accept="image/*"
@@ -248,39 +293,43 @@ export default function NewJobPage() {
             </ul>
           ) : (
             <p className="text-sm text-[var(--fg-muted)]">
-              Add at least one image.
+              Add at least one product image.
             </p>
           )}
         </Card>
 
         <Card className="space-y-3">
-          <h2 className="font-medium">3. Output spec pack</h2>
+          <h2 className="text-base font-semibold">3. Output spec pack</h2>
           <p className="text-sm text-[var(--fg-muted)]">
             Choose the export aspect and duration cap applied after remake.
             Values are Remake product defaults, not live platform rule checks.
           </p>
-          <div className="space-y-2">
+          <div className="grid gap-2">
             {packs.map((pack) => (
               <label
                 key={pack.id}
-                className={`flex cursor-pointer gap-3 rounded-md border px-3 py-3 text-sm ${
+                className={`flex cursor-pointer gap-3 rounded-remake border px-3.5 py-3 text-sm transition ${
                   specPackId === pack.id
-                    ? "border-[var(--accent)] bg-[var(--bg-muted)]"
-                    : "border-[var(--border)]"
+                    ? "border-[var(--accent)] bg-[var(--accent-soft)]/50 shadow-soft"
+                    : "border-[var(--border)] hover:border-[var(--border-strong)]"
                 }`}
               >
                 <input
                   type="radio"
                   name="specPack"
-                  className="mt-1"
+                  className="mt-1 accent-[var(--accent)]"
                   checked={specPackId === pack.id}
                   onChange={() => setSpecPackId(pack.id)}
                 />
-                <span>
-                  <span className="font-medium">{pack.label}</span>
-                  <span className="mt-0.5 block text-[var(--fg-muted)]">
-                    {pack.aspectLabel} · {pack.width}×{pack.height} · up to{" "}
-                    {pack.maxDurationSeconds}s
+                <span className="min-w-0">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="font-semibold text-[var(--fg)]">
+                      {pack.label}
+                    </span>
+                    <span className="tabular rounded-md border border-[var(--border)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--fg-muted)]">
+                      {pack.aspectLabel} · {pack.width}×{pack.height} · ≤
+                      {pack.maxDurationSeconds}s
+                    </span>
                   </span>
                   <span className="mt-1 block text-xs text-[var(--fg-muted)]">
                     {pack.disclaimer}
@@ -295,7 +344,7 @@ export default function NewJobPage() {
         </Card>
 
         <Card className="space-y-3">
-          <h2 className="font-medium">4. Brand overlays (optional)</h2>
+          <h2 className="text-base font-semibold">4. Brand overlays (optional)</h2>
           <p className="text-sm text-[var(--fg-muted)]">
             Light post-processing on the remake result — logo, selling-point or
             price caption, and an end CTA. Not a template timeline editor.
@@ -303,7 +352,7 @@ export default function NewJobPage() {
           <label className="flex items-start gap-2 text-sm">
             <input
               type="checkbox"
-              className="mt-1"
+              className="mt-1 accent-[var(--accent)]"
               checked={showLogo}
               onChange={(e) => setShowLogo(e.target.checked)}
             />
@@ -329,7 +378,7 @@ export default function NewJobPage() {
           <label className="flex items-start gap-2 text-sm">
             <input
               type="checkbox"
-              className="mt-1"
+              className="mt-1 accent-[var(--accent)]"
               checked={showCaption}
               onChange={(e) => setShowCaption(e.target.checked)}
             />
@@ -348,7 +397,7 @@ export default function NewJobPage() {
           <label className="flex items-start gap-2 text-sm">
             <input
               type="checkbox"
-              className="mt-1"
+              className="mt-1 accent-[var(--accent)]"
               checked={showCta}
               onChange={(e) => setShowCta(e.target.checked)}
             />
@@ -367,11 +416,13 @@ export default function NewJobPage() {
         </Card>
 
         <Card className="space-y-3">
-          <h2 className="font-medium">5. Cost cap</h2>
+          <h2 className="text-base font-semibold">5. Cost cap</h2>
           {estimateCents != null ? (
             <p className="text-sm">
               Stub estimate:{" "}
-              <strong>${(estimateCents / 100).toFixed(2)}</strong>
+              <strong className="tabular">
+                ${(estimateCents / 100).toFixed(2)}
+              </strong>
             </p>
           ) : (
             <p className="text-sm text-[var(--fg-muted)]">
@@ -385,6 +436,7 @@ export default function NewJobPage() {
               type="number"
               min="0"
               step="0.01"
+              className="tabular max-w-[12rem]"
               value={spendCapDollars}
               onChange={(e) => {
                 setSpendCapDollars(e.target.value);
@@ -401,7 +453,7 @@ export default function NewJobPage() {
           <label className="flex items-start gap-2 text-sm">
             <input
               type="checkbox"
-              className="mt-1"
+              className="mt-1 accent-[var(--accent)]"
               checked={confirmed}
               onChange={(e) => setConfirmed(e.target.checked)}
             />
@@ -413,11 +465,13 @@ export default function NewJobPage() {
             <Label htmlFor="jobId">Job ID (idempotent)</Label>
             <Input
               id="jobId"
+              className="font-mono text-xs"
               value={jobId}
               onChange={(e) => setJobId(e.target.value)}
             />
             <p className="mt-1 text-xs text-[var(--fg-muted)]">
-              Re-submitting the same job ID returns the existing job.
+              Re-submitting the same job ID returns the existing job — it does
+              not mean identical new inputs are free.
             </p>
           </div>
         </Card>
@@ -431,7 +485,7 @@ export default function NewJobPage() {
           </Button>
           {credits < 1 ? (
             <Button type="button" variant="secondary" onClick={grantCredits}>
-              Grant 2 credits (dev)
+              Grant starter pack (2 credits, dev)
             </Button>
           ) : null}
         </div>

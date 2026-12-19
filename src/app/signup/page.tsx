@@ -36,12 +36,14 @@ export default function SignupPage() {
   }
 
   return (
-    <Card className="mx-auto max-w-md space-y-4">
+    <Card className="mx-auto space-y-5">
       <div>
-        <h1 className="text-xl font-semibold">Sign up</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">
+          Create account
+        </h1>
         <p className="mt-1 text-sm text-[var(--fg-muted)]">
-          Email + password for closed beta. No email verification in local
-          development.
+          Email + password for closed beta. New accounts get 2 trial credits. No
+          email verification in local development.
         </p>
       </div>
       <form onSubmit={onSubmit} className="space-y-3">
@@ -75,7 +77,7 @@ export default function SignupPage() {
       </form>
       <p className="text-sm text-[var(--fg-muted)]">
         Already have an account?{" "}
-        <Link href="/login" className="text-[var(--accent)]">
+        <Link href="/login" className="font-medium text-[var(--accent)]">
           Sign in
         </Link>
       </p>

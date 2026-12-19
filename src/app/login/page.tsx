@@ -36,11 +36,13 @@ export default function LoginPage() {
   }
 
   return (
-    <Card className="mx-auto max-w-md space-y-4">
+    <Card className="mx-auto space-y-5">
       <div>
-        <h1 className="text-xl font-semibold">Sign in</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">
+          Sign in
+        </h1>
         <p className="mt-1 text-sm text-[var(--fg-muted)]">
-          Use the email and password from sign-up.
+          Use the email and password from sign-up to open your workspace.
         </p>
       </div>
       <form onSubmit={onSubmit} className="space-y-3">
@@ -73,7 +75,7 @@ export default function LoginPage() {
       </form>
       <p className="text-sm text-[var(--fg-muted)]">
         New here?{" "}
-        <Link href="/signup" className="text-[var(--accent)]">
+        <Link href="/signup" className="font-medium text-[var(--accent)]">
           Create an account
         </Link>
       </p>

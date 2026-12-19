@@ -3,7 +3,16 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Button, Card, Input, Label, Notice, StatusBadge } from "@/components/ui";
+import {
+  Button,
+  Card,
+  Input,
+  Label,
+  LoadingLine,
+  Notice,
+  StatChip,
+  StatusBadge,
+} from "@/components/ui";
 
 type BrandOverlays = {
   logoAssetId: string | null;
@@ -167,38 +176,70 @@ export default function JobDetailPage() {
   }
 
   if (!job) {
-    return <p className="text-sm text-[var(--fg-muted)]">Loading job…</p>;
+    return <LoadingLine label="Loading job…" />;
   }
+
+  const downloadReady = job.status === "succeeded";
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
           <p className="text-sm text-[var(--fg-muted)]">
             <Link href="/jobs" className="hover:text-[var(--fg)]">
               Jobs
             </Link>{" "}
             / remake
           </p>
-          <h1 className="mt-1 font-mono text-lg">{job.id}</h1>
+          <h1 className="mt-1 truncate font-mono text-base font-semibold tracking-tight sm:text-lg">
+            {job.id}
+          </h1>
         </div>
         <StatusBadge status={job.status} />
       </div>
 
-      <Card className="space-y-2 text-sm">
-        <p>
-          Estimated: ${(job.estimatedCostCents / 100).toFixed(2)} · Cap: $
-          {(job.spendCapCents / 100).toFixed(2)}
-        </p>
-        {job.actualCostCents != null ? (
-          <p>Actual (stub): ${(job.actualCostCents / 100).toFixed(2)}</p>
-        ) : null}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <StatChip
+          label="Estimate"
+          value={`$${(job.estimatedCostCents / 100).toFixed(2)}`}
+        />
+        <StatChip
+          label="Spend cap"
+          value={`$${(job.spendCapCents / 100).toFixed(2)}`}
+        />
+        <StatChip
+          label="Actual (stub)"
+          value={
+            job.actualCostCents != null
+              ? `$${(job.actualCostCents / 100).toFixed(2)}`
+              : "—"
+          }
+        />
+        <StatChip
+          label="MP4 download"
+          value={downloadReady ? "Ready" : "Waiting"}
+        />
+      </div>
+
+      <Card className="space-y-3 text-sm">
         {job.specPack ? (
-          <p>
-            Spec pack: <strong>{job.specPack.label}</strong> (
-            {job.specPack.aspectLabel} · {job.specPack.width}×
-            {job.specPack.height} · ≤{job.specPack.maxDurationSeconds}s)
-          </p>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--fg-muted)]">
+                Spec pack
+              </p>
+              <p className="mt-1 font-semibold text-[var(--fg)]">
+                {job.specPack.label}
+              </p>
+              <p className="mt-1 tabular text-[var(--fg-muted)]">
+                {job.specPack.aspectLabel} · {job.specPack.width}×
+                {job.specPack.height} · ≤{job.specPack.maxDurationSeconds}s
+              </p>
+            </div>
+            <span className="rounded-md border border-[var(--border)] bg-[var(--bg-soft)] px-2 py-1 text-[11px] font-semibold text-[var(--fg-muted)]">
+              Remake product default
+            </span>
+          </div>
         ) : (
           <p className="text-[var(--fg-muted)]">Spec pack: {job.specPackId}</p>
         )}
@@ -207,12 +248,20 @@ export default function JobDetailPage() {
             {job.specPack.disclaimer}
           </p>
         ) : null}
-        <p className="text-[var(--fg-muted)]">
-          Provider accepted: {job.providerAccepted ? "yes" : "not yet"}
-        </p>
-        <p className="text-[var(--fg-muted)]">
-          Updated {new Date(job.updatedAt).toLocaleString()}
-        </p>
+        <div className="grid gap-2 border-t border-[var(--border)] pt-3 text-[var(--fg-muted)] sm:grid-cols-2">
+          <p>
+            Provider accepted:{" "}
+            <span className="font-medium text-[var(--fg)]">
+              {job.providerAccepted ? "yes" : "not yet"}
+            </span>
+          </p>
+          <p>
+            Updated{" "}
+            <span className="tabular font-medium text-[var(--fg)]">
+              {new Date(job.updatedAt).toLocaleString()}
+            </span>
+          </p>
+        </div>
         {job.errorMessage ? (
           <Notice tone={job.status === "cancelled" ? "warn" : "danger"}>
             {job.errorMessage}
@@ -225,7 +274,7 @@ export default function JobDetailPage() {
       {busy ? <Notice tone="muted">{busy}</Notice> : null}
 
       <div className="flex flex-wrap gap-3">
-        {job.status === "succeeded" ? (
+        {downloadReady ? (
           <a href={`/api/jobs/${job.id}/download`}>
             <Button type="button">Download MP4</Button>
           </a>
@@ -244,15 +293,22 @@ export default function JobDetailPage() {
 
       {job.status === "succeeded" ? (
         <Card className="space-y-3">
-          <h2 className="font-medium">Brand overlays</h2>
-          <p className="text-sm text-[var(--fg-muted)]">
-            Toggle light overlays on the remake result and re-export. Does not
-            resubmit to the video provider.
-          </p>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold">Brand overlays</h2>
+              <p className="mt-1 text-sm text-[var(--fg-muted)]">
+                Toggle light overlays on the remake result and re-export. Does
+                not resubmit to the video provider.
+              </p>
+            </div>
+            <span className="rounded-md border border-[var(--ok)]/20 bg-[var(--ok-soft)] px-2 py-1 text-[11px] font-semibold text-[var(--ok)]">
+              Re-exportable
+            </span>
+          </div>
           <label className="flex items-start gap-2 text-sm">
             <input
               type="checkbox"
-              className="mt-1"
+              className="mt-1 accent-[var(--accent)]"
               checked={showLogo}
               onChange={(e) => setShowLogo(e.target.checked)}
             />
@@ -278,7 +334,7 @@ export default function JobDetailPage() {
           <label className="flex items-start gap-2 text-sm">
             <input
               type="checkbox"
-              className="mt-1"
+              className="mt-1 accent-[var(--accent)]"
               checked={showCaption}
               onChange={(e) => setShowCaption(e.target.checked)}
             />
@@ -296,7 +352,7 @@ export default function JobDetailPage() {
           <label className="flex items-start gap-2 text-sm">
             <input
               type="checkbox"
-              className="mt-1"
+              className="mt-1 accent-[var(--accent)]"
               checked={showCta}
               onChange={(e) => setShowCta(e.target.checked)}
             />
